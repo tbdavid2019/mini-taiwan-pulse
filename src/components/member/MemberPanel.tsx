@@ -13,6 +13,7 @@ import { MyAnalysisCards } from "./MyAnalysisCards";
 import { DeleteAccountSection } from "./DeleteAccountSection";
 import { accountDeletionNotice, useAccountDeletionNotice } from "../../lib/accountDeletion";
 import { useLocale } from "../../state/localeStore";
+import { useImeGuard } from "../../lib/ime";
 import "./memberPanel.css";
 
 interface Props {
@@ -39,6 +40,7 @@ type Tab = typeof TABS[number]["id"];
 
 export function MemberPanel(props: Props) {
   const library = useMemberLibrary();
+  const ime = useImeGuard();
   const deletion = useAccountDeletionNotice();
   const i18n = useLocale();
   const { t } = i18n;
@@ -86,7 +88,7 @@ export function MemberPanel(props: Props) {
     if (memberLibraryStore.getSnapshot().status === "ready") setEditing(null);
   });
   const renderRename = (row: SavedScene | SavedPlace, kind: "scene" | "place") => editing?.id === row.id && editing.kind === kind ? (
-    <form className="member-inline-form" onSubmit={(event) => { event.preventDefault(); rename(row); }}>
+    <form className="member-inline-form" {...ime.formProps} onSubmit={(event) => { event.preventDefault(); rename(row); }}>
       <input aria-label={t("member.newName")} maxLength={100} value={editing.name} onChange={(event) => setEditing({ ...editing, name: event.target.value })} />
       <button disabled={!ready || !editing.name.trim()}>{t("member.saveName")}</button>
       <button type="button" onClick={() => setEditing(null)}>{t("member.cancel")}</button>
@@ -134,7 +136,7 @@ export function MemberPanel(props: Props) {
         </>}
         {tab === "scenes" && <>
           <p className="member-hint">{t("member.sceneHint")}</p>
-          <form className="member-create" onSubmit={(event) => { event.preventDefault(); attempt(async () => { await memberLibraryStore.saveScene(name, props.captureScene()); if (memberLibraryStore.getSnapshot().status === "ready") setName(""); }); }}>
+          <form className="member-create" {...ime.formProps} onSubmit={(event) => { event.preventDefault(); attempt(async () => { await memberLibraryStore.saveScene(name, props.captureScene()); if (memberLibraryStore.getSnapshot().status === "ready") setName(""); }); }}>
             <label>{t("member.sceneName")}<input value={name} maxLength={100} onChange={(event) => setName(event.target.value)} placeholder={t("member.sceneNamePlaceholder")} /></label><button className="member-primary" disabled={!ready || !name.trim()}>{t("member.saveScene")}</button>
           </form>
           {!props.userId && <p className="member-hint">{t("member.signInScene")}</p>}
@@ -142,7 +144,7 @@ export function MemberPanel(props: Props) {
         </>}
         {tab === "places" && <>
           <p className="member-hint">{t("member.placeHint")}</p>
-          <form className="member-create" onSubmit={(event) => { event.preventDefault(); attempt(async () => {
+          <form className="member-create" {...ime.formProps} onSubmit={(event) => { event.preventDefault(); attempt(async () => {
             let raw: unknown; try { raw = JSON.parse(geometry); } catch { throw new Error(t("member.needGeometry")); }
             const parsed = validatePlace({ name, geometry: raw, source_kind: sourceKind, precision: "user_selected" });
             if (!parsed.ok) throw new Error(parsed.errors.join(t("member.itemSeparator")));

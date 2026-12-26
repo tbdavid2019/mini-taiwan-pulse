@@ -14,6 +14,7 @@ import { keyVault } from "../../lib/keyVault";
 import { KeySettings, MODEL_OPTIONS } from "./KeySettings";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { useLocale, type LocaleSnapshot } from "../../state/localeStore";
+import { useImeGuard } from "../../lib/ime";
 import {
   SURFACE, COLORS, BORDER, RADIUS, FONT_SIZE, FONT_CJK, FONT_DATA, ELEVATION, WHITE_ALPHA, Z_INDEX,
 } from "../../styles/designTokens";
@@ -175,6 +176,7 @@ function MessageBubble({
 }
 
 export function ChatPanel({ open, onClose, bridge, runChatTurn, onTestKey, compact = false, isDarkTheme = true }: ChatPanelProps) {
+  const ime = useImeGuard();
   const { messages, status, provider, model, settingsOpen } = useChatStore();
   const i18n = useLocale();
   const { t } = i18n;
@@ -282,9 +284,8 @@ export function ChatPanel({ open, onClose, bridge, runChatTurn, onTestKey, compa
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
-      // IME（注音/拼音）選字階段的 Enter 是「確認選字」，不是送出；
-      // isComposing 涵蓋大多數瀏覽器，keyCode 229 補 Safari/舊版判斷。
-      if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+      // IME（注音/拼音）選字階段與 Safari compositionend 緩衝期間的 Enter 是「確認選字」，不是送出
+      if (ime.isBlocking(e.nativeEvent)) return;
       e.preventDefault();
       void handleSend();
     }
@@ -416,6 +417,9 @@ export function ChatPanel({ open, onClose, bridge, runChatTurn, onTestKey, compa
               <textarea
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
+                onCompositionStart={ime.onCompositionStart}
+                onCompositionEnd={ime.onCompositionEnd}
+                onBlur={ime.onBlur}
                 onKeyDown={handleKeyDown}
                 placeholder={hasKey ? t("chat.placeholder") : t("chat.placeholderNoKey")}
                 rows={2}

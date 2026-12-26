@@ -3,6 +3,7 @@ import { GATED_LAYERS } from "../../components/sidebar/layerCatalog";
 import { LAYER_SEARCH_INDEX } from "../../lib/layerSearch";
 import { Slider } from "../../components/controls/Slider";
 import { LIGHT } from "../../styles/designTokens";
+import { useImeGuard } from "../../lib/ime";
 import {
   fingerprintSearchIndex,
   parseJevRunReceipt,
@@ -21,6 +22,7 @@ const formatProbability = (value: number | null) => value === null ? "—" : val
 const formatPercent = (value: number | null) => value === null ? "—" : `${Math.round(value * 100)}`;
 
 export function LayerScreeningApp() {
+  const ime = useImeGuard();
   const [receipt, setReceipt] = useState<JevRunReceipt | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [played, setPlayed] = useState(0);
@@ -193,7 +195,7 @@ export function LayerScreeningApp() {
         </div>
 
         <aside className="jev-sidebar">
-          <form className="jev-query-panel" onSubmit={(event) => { event.preventDefault(); void runQuery(); }}>
+          <form {...ime.formProps} className="jev-query-panel" onSubmit={(event) => { event.preventDefault(); if (ime.isBlocking()) return; void runQuery(); }}>
             <label htmlFor="jev-query">問題 QUERY</label>
             <div className="jev-query-row">
               <input

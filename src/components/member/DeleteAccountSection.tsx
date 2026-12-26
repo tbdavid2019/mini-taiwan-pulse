@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { accountDeletionNotice, deleteMyAccount, type AccountDeletionResult } from "../../lib/accountDeletion";
 import { useLocale, type LocaleSnapshot } from "../../state/localeStore";
+import { useImeGuard } from "../../lib/ime";
 
 export function deletionErrorText(result: Extract<AccountDeletionResult, { ok: false }>, { t }: Pick<LocaleSnapshot, "t">): string {
   if (result.reason === "owner") return t("member.account.deleteOwner");
@@ -30,10 +31,11 @@ interface BoxProps {
 /** 展開後的確認區塊（純呈現，方便測試）。 */
 export function DeleteAccountConfirm({ typed, busy, error, onType, onCancel, onConfirm }: BoxProps) {
   const { t } = useLocale();
+  const ime = useImeGuard();
   const word = t("member.account.deleteConfirmWord");
   const ready = confirmWordMatches(typed, word) && !busy;
   return (
-    <form className="member-danger-box" onSubmit={(event) => { event.preventDefault(); if (ready) onConfirm(); }}>
+    <form {...ime.formProps} className="member-danger-box" onSubmit={(event) => { event.preventDefault(); if (!ime.isBlocking() && ready) onConfirm(); }}>
       <strong>{t("member.account.deleteTitle")}</strong>
       <p>{t("member.account.deleteBody")}</p>
       <label>{t("member.account.deleteConfirmLabel", { word })}
